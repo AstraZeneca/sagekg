@@ -1,0 +1,12 @@
+data/
+logs/
+PROMPT*.md
+__pycache__/
+*.env
+.env.*
+.venv/
+*.egg-info/
+misc/
+corpus/
+code_map.html
+!docs/code_map.html

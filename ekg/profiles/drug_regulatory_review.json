@@ -1,0 +1,296 @@
+{
+  "date_rules": {
+    "content_patterns": [
+      {
+        "confidence": "high",
+        "precision": "day",
+        "regex": "(?P<year>\\d{4})-(?P<month>\\d{2})-(?P<day>\\d{2})",
+        "role": "unknown"
+      },
+      {
+        "confidence": "high",
+        "precision": "day",
+        "regex": "(?P<month>January|February|March|April|May|June|July|August|September|October|November|December)\\s+(?P<day>\\d{1,2}),\\s+(?P<year>\\d{4})",
+        "role": "unknown"
+      },
+      {
+        "confidence": "medium",
+        "precision": "day",
+        "regex": "(?P<month>\\d{1,2})/(?P<day>\\d{2})/(?P<year>\\d{4})",
+        "role": "unknown"
+      }
+    ],
+    "content_scan_chars": 1500,
+    "event_roles": [],
+    "filename_patterns": [],
+    "no_date_order_supersedes_roles": [],
+    "path_patterns": [],
+    "role_priority": [
+      "presented_at",
+      "published_at",
+      "event_date",
+      "effective_at",
+      "as_of",
+      "period_covered",
+      "sent_at",
+      "filed_at",
+      "authored_at",
+      "updated_at",
+      "path_year",
+      "created_meta"
+    ],
+    "source_priority": {},
+    "venues": [],
+    "verify_extracted_dates": true
+  },
+  "entity_types": [
+    "clinical_trial",
+    "drug",
+    "indication",
+    "fda_division",
+    "biomarker",
+    "regulatory_statute",
+    "clinical_outcome_measure",
+    "sponsor_organization",
+    "target"
+  ],
+  "extract_prompt_generic": "This document's kind was not one this profile has a briefing for. Read it and\nwrite down the discrete factual assertions it makes.\n\nWrite one note per distinct assertion, stating the fact in full. Where the\ndocument asserts nothing (a cover page, a form with no answers, a list of\nfile names), return no notes rather than describing the document.\n\nLabel each note with one of these note types, copied exactly:\n`labeling_change`, `eligibility_criterion`, `dosing_regimen`,\n`approval_status`, `toxicity_profile`, `biomarker_selection`,\n`efficacy_outcome`, `pediatric_assessment_status`, `primary_endpoint`,\n`combination_rationale`, `mechanism_of_action`, `postmarketing_requirement`,\n`pharmacokinetics`, `postmarketing_commitment`, `dose_limiting_toxicity`. If\nnone of them fits, leave the label off; the genre name is recorded instead, `trial_status`, `enrollment`, `trial_timeline`, `trial_design`, `sponsor_collaborators`, `reported_result`.",
+  "genres": [
+    {
+      "authority": "medium",
+      "cues": [
+        "eligibility criteria",
+        "inclusion criteria",
+        "exclusion criteria",
+        "interventional",
+        "allocation",
+        "masking",
+        "primary completion date"
+      ],
+      "extract_prompt": "A clinical trial registry record is the public registry entry for one trial. The\nrecord is revised over the trial's life, and each revision states the trial as it\nstands on that revision's date: its status, enrollment and timeline, its design and\nsponsor, its eligibility, endpoints and interventions, and, once they are posted, its\nresults. It makes no regulatory approval decisions; do not record\nlabeling rulings from it.\n\nWrite one note per distinct element: the status (with the stated reason when it is\nstopped, suspended or withdrawn), the enrollment, each of the trial's dates (start,\nprimary completion, completion) as its own note, the design, the\nsponsor and collaborators, the eligibility criteria (as a set), the primary\nendpoint, the intervention and dosing schedule, any biomarker-restricted enrollment\nstrategy, and each posted result. Keep numbers and dates exactly as written, and say\nwhether a count or date is anticipated or actual. One registry record describes one\ntrial; carve notes by element, not by document section. Tag clinical_trial, drug,\nindication, biomarker, clinical_outcome_measure, and sponsor_organization wherever\nthey are named; tag target (the gene or protein the intervention acts on, as distinct\nfrom a biomarker used to select patients), fda_division and regulatory_statute only if\nthey appear explicitly in the text.\n\nLabel each note with one of these note types, copied exactly:\n`eligibility_criterion` when the note covers who may enroll: inclusion\ncriteria, exclusion criteria, or both together as a single set;\n`primary_endpoint` when the note states the designated primary outcome\nmeasure and its assessment timeframe; `dosing_regimen` when the note\ndescribes the intervention's dose, route, or administration schedule;\n`biomarker_selection` when enrollment is restricted to participants defined\nby a biomarker test, mutation, or expression status; `efficacy_outcome` when\nfor secondary or exploratory efficacy measures that are distinct from the\nprimary endpoint; `dose_limiting_toxicity` when the note states a\ndose-limiting toxicity definition or a dose escalation rule that depends on\none; `combination_rationale` when the note explains why the intervention is\ngiven together with another agent; `toxicity_profile` when the note records a\nsafety or tolerability measure the trial plans to assess; `trial_status` when the note states the trial's recruitment or overall status as this revision states it, with the stated reason when it is stopped, suspended or withdrawn; `enrollment` when the note states the number of participants, and whether the number is anticipated or actual; `trial_timeline` when the note states one of the trial's dates (its start, primary completion or completion), with whether it is anticipated or actual; `trial_design` when the note states the phase, allocation, masking, intervention model, or the arms and what each receives; `sponsor_collaborators` when the note states the sponsor, collaborators or responsible party; `reported_result` when the note states an outcome value or adverse-event summary the record reports, with its measure, group and timeframe. If none of them fits, leave the label off; the genre name is recorded\ninstead.\n\nConvention for this genre: Registry records carry both estimated future\ndates (estimated completion, estimated primary completion) and a\nregistration or last-updated date; the registration or last-updated date is\nthe one that dates the document. Eligibility criteria commonly appear as a\nsingle undivided block listing both inclusion and exclusion items; treat the\nwhole block as one note, not one note per line.",
+      "field_entity_types": {},
+      "filename_tokens": [],
+      "formats": [
+        "txt"
+      ],
+      "name": "clinical_trial_registry_record",
+      "role_priority": [
+        "updated_at",
+        "effective_at",
+        "presented_at",
+        "published_at",
+        "sent_at",
+        "filed_at",
+        "as_of",
+        "event_date",
+        "period_covered",
+        "authored_at",
+        "path_year",
+        "created_meta"
+      ],
+      "structured": false,
+      "tabular": false,
+      "vision": false
+    },
+    {
+      "authority": "high",
+      "cues": [
+        "approval of this submission by fda is not required before the labeling is used",
+        "for administrative purposes, designate this submission",
+        "include the labeling changes proposed in any pending",
+        "no more than 30 days after they are printed",
+        "submit final printed carton and container labeling",
+        "we have completed our review of this application",
+        "prior approval supplement",
+        "supplement approval",
+        "we acknowledge receipt of your"
+      ],
+      "extract_prompt": "This is a letter issued by the FDA to a drug sponsor conveying an approval\ndecision on a submitted application or supplement. It is authoritative about\nwhat is approved, which conditions now apply, and what the sponsor must do\nnext. Do not expect clinical study data, efficacy analyses, or the\nscientific reasoning behind the decision; those appear in review documents,\nnot here.\n\nWrite one note for the approval decision itself, naming the drug and approved\nindication. Write a separate note for each labeling obligation, capturing what\nmust be submitted and by when. Write one note per post-marketing requirement\nor commitment, naming the owed study or action and any stated deadline. Keep\neach distinct obligation as its own note rather than merging them. Tag drug,\nindication, fda_division, sponsor_organization, regulatory_statute,\nclinical_trial, biomarker, and clinical_outcome_measure wherever they are\nnamed.\n\nLabel each note with one of these note types, copied exactly:\n`approval_status` when the core statement that the application or supplement\nis approved, including the drug name, indication, and application identifier;\n`labeling_change` when any instruction to revise, submit, or implement product\nlabeling, including carton and container labeling submission timelines;\n`postmarketing_requirement` when each study or action the sponsor is legally\nrequired to conduct or submit after approval; `pediatric_assessment_status`\nwhen the letter addresses pediatric study requirements, deferrals, or waivers\nunder applicable statute; `postmarketing_commitment` when the sponsor agrees to\nconduct or submit a study or action that it is not legally required to, which\nthe letter lists separately from its requirements. If none of them fits, leave\nthe label off; the genre name is recorded instead.\n\nConvention for this genre: The letter states both the date of the original\nsubmission and the date FDA signed the letter; the letter's own signing date\nis the document date. Labeling deadlines such as 'no more than 30 days after\nthey are printed' are future obligations triggered by the approval; treat\nthem as content of a labeling_change note, not as the document date.",
+      "field_entity_types": {},
+      "filename_tokens": [],
+      "formats": [
+        "txt"
+      ],
+      "name": "drug_approval_letter",
+      "role_priority": null,
+      "structured": false,
+      "tabular": false,
+      "vision": false
+    },
+    {
+      "authority": "high",
+      "cues": [
+        "indications and usage",
+        "dosage and administration",
+        "dosage forms and strengths",
+        "recent major changes",
+        "use in specific populations"
+      ],
+      "extract_prompt": "A drug label is the FDA approved prescribing information for a marketed\nproduct, issued as the package insert and revised by supplement over the\nproduct's life. It is authoritative about approved indications, dosing,\nsafety, mechanism, and pharmacology as they stand in the version being read.\nIt states what is approved, not how the decision was reached, and it is not a\nstudy report; do not record trial design or enrollment details from it.\n\nWrite one note per labeled statement that stands on its own: an approved\nindication and its population, a dosing regimen and its modifications, a\nsafety finding, the stated mechanism of action, a pharmacokinetic parameter.\nCarve notes by labeled subject, not by section number, and keep a statement\nthat applies to one population separate from the general one. Tag drug,\nindication, biomarker, target, clinical_outcome_measure and\nsponsor_organization wherever they are named; tag fda_division,\nregulatory_statute and clinical_trial only if they appear explicitly in the\ntext.\n\nLabel each note with one of these note types, copied exactly:\n`dosing_regimen` when the note gives a dose, route, schedule, or dose\nmodification; `toxicity_profile` when the note records an adverse reaction,\nwarning, or contraindication; `mechanism_of_action` when the note states how\nthe drug acts on its molecular target; `pharmacokinetics` when the note gives\nabsorption, distribution, metabolism, excretion, or exposure behavior;\n`biomarker_selection` when use is restricted to patients defined by a test\nresult, mutation, or expression status; `combination_rationale` when the note\nexplains why the drug is given together with another agent; `labeling_change`\nwhen the note records what this revision changed. If none of them fits, leave\nthe label off; the genre name is recorded instead.\n\nConvention for this genre: A label carries a revision date and the dates of\nthe approvals it reflects; the revision date is the one that dates the\ndocument. A label version supersedes the previous version of the same\nproduct's label rather than contradicting it.",
+      "field_entity_types": {},
+      "filename_tokens": [],
+      "formats": [
+        "txt"
+      ],
+      "name": "drug_label",
+      "role_priority": null,
+      "structured": false,
+      "tabular": false,
+      "vision": false
+    },
+    {
+      "authority": "medium",
+      "cues": [
+        "statistical review",
+        "summary review",
+        "medical review",
+        "cross discipline team leader review",
+        "clinical pharmacology and biopharmaceutics review",
+        "reviewer",
+        "division director",
+        "office of clinical pharmacology"
+      ],
+      "extract_prompt": "An FDA review document is a reviewer's own assessment of a submitted\napplication, written inside the agency before the approval decision. It is\nauthoritative about the scientific reasoning behind the decision: what the\ndata showed, what the reviewer doubted, and which analyses were decisive. It\nis not the decision itself and it is not labeling; a recommendation in a\nreview may differ from what was finally approved, so record it as the\nreviewer's position, not as an outcome.\n\nWrite one note per assessed question: an efficacy result and the analysis it\ncame from, a safety finding and its severity, a pharmacology or exposure\nconclusion, any point the reviewer flagged as unresolved. Carve notes by the\nquestion assessed, not by reviewer discipline or section. Where a review\ndisagrees with the sponsor, keep both positions in the same note so the\ndisagreement survives. Tag drug, indication, biomarker, target,\nclinical_trial, clinical_outcome_measure, fda_division and\nsponsor_organization wherever they are named; tag regulatory_statute only if\nit appears explicitly in the text.\n\nLabel each note with one of these note types, copied exactly:\n`efficacy_outcome` when the note reports a measured efficacy result;\n`primary_endpoint` when the note assesses the designated primary outcome\nmeasure; `toxicity_profile` when the note reports observed harms or their\nfrequency; `dose_limiting_toxicity` when the note covers a toxicity that\nbounded the dose; `mechanism_of_action` when the note states how the drug acts\non its target; `pharmacokinetics` when the note gives exposure, metabolism, or\ndose to exposure conclusions; `biomarker_selection` when the note assesses a\nbiomarker defined population. If none of them fits, leave the label off; the\ngenre name is recorded instead.\n\nConvention for this genre: A review is dated by the reviewer's signature or\ncompletion date, not by the submission date and not by the later approval date\nit precedes. Where a review and an approval letter differ, the letter states\nthe decision and the review states the reasoning.",
+      "field_entity_types": {},
+      "filename_tokens": [],
+      "formats": [
+        "txt"
+      ],
+      "name": "fda_review",
+      "role_priority": null,
+      "structured": false,
+      "tabular": false,
+      "vision": false
+    },
+    {
+      "authority": "high",
+      "cues": [
+        "review priority",
+        "submission class code",
+        "class code description",
+        "submission type"
+      ],
+      "extract_prompt": "An FDA submission record is a structured listing of the applications and\nsupplements filed for a product, with each submission's type, class, review\npriority, and status. It is authoritative about the regulatory history of a\nproduct: what was filed, in what order, and how each filing was disposed of.\nIt carries no clinical content and no reasoning; do not record findings,\ndosing, or safety information from it.\n\nWrite one note per submission, naming the application identifier, the\nsubmission type and class, and the status with its date. Keep each submission\nas its own note so the sequence stays reconstructable, and do not merge\nsupplements into the original application. Tag drug, sponsor_organization and\nfda_division wherever they are named; tag indication and regulatory_statute\nonly if they appear explicitly in the text.\n\nLabel each note with one of these note types, copied exactly:\n`approval_status` when the note records that a submission was approved,\ntentatively approved, or otherwise disposed of, with its identifier and date;\n`labeling_change` when the submission class identifies it as a labeling\nsupplement. If none of them fits, leave the label off; the genre name is\nrecorded instead.\n\nConvention for this genre: Each row carries its own submission status date;\nthe earliest submission date dates the document as a whole. A later submission\nrecord for the same product supersedes an earlier one rather than\ncontradicting it.",
+      "field_entity_types": {
+        "brand name": "drug",
+        "generic name": "drug",
+        "substance name": "drug"
+      },
+      "filename_tokens": [],
+      "formats": [
+        "txt"
+      ],
+      "name": "fda_submission_record",
+      "role_priority": null,
+      "structured": true,
+      "tabular": false,
+      "vision": false
+    }
+  ],
+  "guard_token_pairs": [
+    [
+      "monotherapy",
+      "combination"
+    ],
+    [
+      "oral",
+      "intravenous"
+    ],
+    [
+      "relapsed",
+      "refractory"
+    ],
+    [
+      "induction",
+      "maintenance"
+    ],
+    [
+      "complete",
+      "partial"
+    ],
+    [
+      "adjuvant",
+      "neoadjuvant"
+    ],
+    [
+      "autologous",
+      "allogeneic"
+    ],
+    [
+      "escalation",
+      "de-escalation"
+    ],
+    [
+      "mutant",
+      "wild-type"
+    ],
+    [
+      "mutated",
+      "wild-type"
+    ],
+    [
+      "positive",
+      "negative"
+    ],
+    [
+      "amplification",
+      "deletion"
+    ],
+    [
+      "germline",
+      "somatic"
+    ]
+  ],
+  "name": "drug_regulatory_review",
+  "note_types": [
+    "labeling_change",
+    "eligibility_criterion",
+    "dosing_regimen",
+    "approval_status",
+    "toxicity_profile",
+    "biomarker_selection",
+    "efficacy_outcome",
+    "pediatric_assessment_status",
+    "primary_endpoint",
+    "combination_rationale",
+    "mechanism_of_action",
+    "postmarketing_requirement",
+    "pharmacokinetics",
+    "postmarketing_commitment",
+    "dose_limiting_toxicity",
+    "trial_status",
+    "enrollment",
+    "trial_timeline",
+    "trial_design",
+    "sponsor_collaborators",
+    "reported_result"
+  ],
+  "resolvers": [
+    {
+      "entity_type": "drug",
+      "strategy": "rag",
+      "vocabulary": "chembl"
+    },
+    {
+      "entity_type": "sponsor_organization",
+      "strategy": "rag",
+      "vocabulary": "ror"
+    },
+    {
+      "entity_type": "target",
+      "strategy": "tree",
+      "vocabulary": "HGNC"
+    },
+    {
+      "entity_type": "indication",
+      "strategy": "tree",
+      "vocabulary": "mondo"
+    },
+    {
+      "entity_type": "clinical_trial",
+      "strategy": "alias",
+      "vocabulary": "alias"
+    }
+  ],
+  "version": "a1-72e5dc527899-r4"
+}

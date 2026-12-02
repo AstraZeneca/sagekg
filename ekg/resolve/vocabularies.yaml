@@ -1,0 +1,107 @@
+# The built-in vocabularies. A profile binds an entity type to one of these by name; its file is
+# read from EKG_VOCAB_DIR. `ids` (default `concept`) says whether one id is one real-world thing
+# (`concept`) or the vocabulary gives forms of one thing their own ids (`form`; see
+# ekg/resolve/identity.py). `fetch` says where `sagekg vocab fetch <name>` gets the data from (see
+# ekg/resolve/fetch.py). A profile can also name its own file instead (e.g. "instruments.csv").
+# Entries with `kind: document_types` are document-type catalogues: the profile stage offers them
+# to its grouping probe when a project binds one (EKG_PROJECT_<P>_DOC_TYPES or `sagekg profile
+# --doc-types`), and no profile resolver can bind one.
+vocabularies:
+  # MONDO disease ontology: ~30K diseases, ~97K synonyms, so free-text mentions ("gastric
+  # cancer", "NSCLC", "stomach cancer") resolve onto one node. `prefix: MONDO` keeps MONDO's own
+  # nodes (the release also carries cross-referenced CHEBI/HGNC nodes).
+  mondo:
+    strategy: tree
+    source: mondo.json
+    source_format: obojson
+    prefix: MONDO
+    fetch:
+      url: http://purl.obolibrary.org/obo/mondo.json
+      home: https://mondo.monarchinitiative.org/
+      size: about 110 MB
+
+  # HGNC approved human gene symbols, with aliases, previous symbols and names as synonyms
+  # (HER2 → ERBB2, PD-L1 → CD274).
+  hgnc:
+    strategy: tree
+    source: hgnc.csv
+    source_format: csv
+    fetch:
+      url: https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt
+      reshape: hgnc
+      home: https://www.genenames.org/
+      size: about 17 MB
+
+  # ChEMBL approved and clinical drugs with brand, generic, research-code and INN synonyms
+  # (a generic name ← its research codes and brand names). A large flat list, so `rag`. `ids: form`: ChEMBL
+  # gives a salt or hydrate its own id (MELPHALAN HYDROCHLORIDE beside MELPHALAN); the fetch
+  # links each to its parent compound (`form_of`), and harmonize compares parents.
+  chembl:
+    ids: form
+    strategy: rag
+    source: chembl_drugs.json
+    source_format: json_flat
+    fetch:
+      url_dir: https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/
+      pattern: chembl_\d+_sqlite\.tar\.gz
+      member: "chembl_*.db"
+      reshape: chembl
+      home: https://www.ebi.ac.uk/chembl/
+      size: about 6 GB download, 30 GB unpacked (temporary); the result is about 2 MB
+
+  # ROR research-organisation registry: each organisation's names (label, acronyms, aliases)
+  # map to one ROR id, so "Novartis" and "Novartis Pharmaceuticals" become one entity.
+  ror:
+    strategy: rag
+    source: ror.json
+    source_format: ror
+    fetch:
+      zenodo_community: ror-data
+      file: "*-ror-data.zip"
+      member: "*-ror-data.json"
+      home: https://ror.org/
+      size: about 40 MB download, 320 MB unpacked
+
+  # ---------------------------------------------------------------- document-type catalogues
+
+  # ICH eCTD v4.0 controlled vocabulary: the ICH document types (study report, synopsis,
+  # protocol or amendment, ...). Flat. Taken from the genericode list in ICH's CV package.
+  ich_ectd_doc_types:
+    kind: document_types
+    source: ich_ectd_doc_types.csv
+    source_format: csv
+    fetch:
+      url_dir: https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+      pattern: '/sites/default/files/inline-files/eCTD_v4\.0_CV_Package_v[\d.]+(?:_\d+)?\.zip'
+      member: ["Genericode.zip", "*ich-document.gc_*.xml"]
+      reshape: ich_document_types
+      home: https://www.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+      size: about 0.4 MB download
+
+  # ICH eCTD v4.0 controlled vocabulary: the CTD headings (context of use, m2-m5), each under
+  # the heading its code extends.
+  ich_ectd_headings:
+    kind: document_types
+    source: ich_ectd_headings.csv
+    source_format: csv
+    fetch:
+      url_dir: https://admin.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+      pattern: '/sites/default/files/inline-files/eCTD_v4\.0_CV_Package_v[\d.]+(?:_\d+)?\.zip'
+      member: ["Genericode.zip", "*ich-cou.gc_*.xml"]
+      reshape: ich_headings
+      home: https://www.ich.org/page/ich-electronic-common-technical-document-ectd-v40
+      size: about 0.4 MB download
+
+  # NCI Thesaurus: the concepts under C207067 "Clinical Trial Related Documentation", with their
+  # CDISC/CareLex synonyms (trial master file artifact names).
+  ncit_trial_documents:
+    kind: document_types
+    source: ncit_trial_documents.csv
+    source_format: csv
+    fetch:
+      url: https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/Thesaurus.FLAT.zip
+      member: Thesaurus.txt
+      reshape: ncit_subtree
+      root: C207067
+      home: https://ncithesaurus.nci.nih.gov/
+      size: about 17 MB download, 90 MB unpacked (temporary)
