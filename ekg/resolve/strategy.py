@@ -1,0 +1,23 @@
+"""The vocabulary backend Protocol.
+
+Trimmed to the methods resolution uses (search/lookup/validate and light hierarchy). A
+backend is selected by scale (`enum`/`tree`/`rag`); the writable `alias` backend is separate
+(see `alias.py`).
+"""
+
+from __future__ import annotations
+
+from typing import Protocol, runtime_checkable
+
+from .models import VocabularyInfo, VocabularyTerm
+
+
+@runtime_checkable
+class Strategy(Protocol):
+    def info(self) -> VocabularyInfo: ...
+    def search(self, query: str, max_results: int = 10) -> list[VocabularyTerm]: ...
+    def lookup(self, term_code: str) -> VocabularyTerm | None: ...
+    def validate(self, term_code: str) -> tuple[bool, str | None]: ...
+    def parents(self, term_code: str) -> list[VocabularyTerm]: ...
+    def children(self, term_code: str) -> list[VocabularyTerm]: ...
+    def ancestors(self, term_code: str, max_depth: int = 10) -> list[VocabularyTerm]: ...

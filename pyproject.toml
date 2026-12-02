@@ -1,0 +1,78 @@
+[project]
+name = "sagekg"
+version = "1.0.0"
+description = "Turn a massive document corpus into knowledge an LLM can use: pre-digest documents into a portable, storage-agnostic knowledge graph."
+readme = "README.md"
+requires-python = ">=3.12.2"
+dependencies = [
+    "numpy>=2.4.3",  # the rag-vocab search (ekg/resolve/embedder.py)
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.2.2",
+    "pyyaml>=6.0",
+    # The decoders (`ekg/decoders/<format>/`), pinned to the versions they were verified at
+    # (byte-identical output). pymupdf and pymupdf4llm are AGPL-3.0; pymupdf-layout (pulled in by
+    # pymupdf4llm) is PolyForm Noncommercial.
+    "pymupdf==1.27.2.2",
+    "pymupdf4llm==1.27.2.2",
+    "pypdf[crypto]==6.9.2",
+    "python-pptx==1.0.2",
+    "python-docx==1.2.0",
+    "mammoth==1.12.0",
+    "markdownify==1.2.2",
+    "pandas==3.0.1",
+    "openpyxl==3.1.5",
+]
+
+[project.scripts]
+sagekg = "ekg.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    # Not imported by ekg or its tests at present.
+    "httpx>=0.28.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = true
+# The decoders' transitive libraries, held at the versions they were verified at. A change here
+# can change decoded text, and so must pass the byte-identity check first.
+constraint-dependencies = [
+    "beautifulsoup4==4.14.3",
+    "cffi==2.0.0",
+    "cobble==0.1.4",
+    "cryptography==46.0.6",
+    "et-xmlfile==2.0.0",
+    "flatbuffers==25.12.19",
+    "lxml==6.0.2",
+    "mpmath==1.3.0",
+    "networkx==3.6.1",
+    "numpy==2.4.3",
+    "onnxruntime==1.24.4",
+    "packaging==26.0",
+    "pillow==12.2.0",
+    "protobuf==7.34.1",
+    "pycparser==3.0",
+    "pymupdf-layout==1.27.2.2",
+    "python-dateutil==2.9.0.post0",
+    "pyyaml==6.0.3",
+    "six==1.17.0",
+    "soupsieve==2.8.3",
+    "sympy==1.14.0",
+    "tabulate==0.10.0",
+    "typing-extensions==4.15.0",
+    "tzdata==2025.3",
+    "xlsxwriter==3.2.9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ekg"]
+
+# The prompts live at the repository root; the wheel carries them inside the package, so an
+# installed sage needs no checkout (ekg/prompts_dir.py).
+[tool.hatch.build.targets.wheel.force-include]
+"prompts" = "ekg/prompts"

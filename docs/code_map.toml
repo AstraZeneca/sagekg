@@ -1,0 +1,352 @@
+# Hand-written text for the code map (scripts/code_map/code_map.py).
+#
+# The map reads everything else from the code: parts, files, functions, who imports whom, which
+# store tables each part writes and reads, and model tiers. This file holds only what the code
+# cannot say in plain words: one sentence per part, one per table, and the "follow one document"
+# story. When you add, rename or remove a part or a table, update its entry here; the map warns
+# about any part or table that has none, and about entries that no longer match the code.
+#
+# rows: the role rows of the map, top to bottom. A part's `row` indexes this list; `col` is its
+# position in the row, 0-5. A part is a package or a top-level module; `modules` gives a part made of
+# modules inside another package (a helper command), which then leave that package's box.
+rows = [
+    "Start here",
+    "Build: read the documents",
+    "Build: kept beside the notes",
+    "Build: connect the knowledge",
+    "Use the knowledge base",
+    "Upkeep helpers",
+    "Shared foundation",
+]
+# ---------------------------------------------------------------- parts (one per package)
+[parts.cli]
+row = 0
+col = 0
+plain = "The command line. Every `sagekg <command>` starts here and hands the work to a stage."
+
+[parts.orchestrate]
+row = 0
+col = 1
+doc = "docs/ingest.md"
+plain = "Runs a stage over many documents in parallel, retries failures and keeps projects apart. The ingest stage (`sagekg ingest`) lives here: for each document it chains classify, the quality gate, extract and dating, then saves what they produced."
+
+[parts.decode]
+row = 1
+col = 0
+plain = "Turns each file (PDF, slides, spreadsheet, image) into plain text, with a marker at every page or slide, and keeps that text as a file."
+
+[parts.decoders]
+row = 1
+col = 1
+plain = "The format-specific converters that decode calls: PDF, PowerPoint, Excel and Word; an image goes through the PDF converter."
+
+[parts.classify]
+row = 1
+col = 2
+plain = "Decides each document's genre (poster, slide deck, publication…), using the domain profile; the genre sets the document's authority, how much its evidence counts."
+
+[parts.gigo]
+row = 1
+col = 3
+plain = "Quality gate (\"garbage in, garbage out\"): sets aside documents whose text is garbled or nearly empty, for a person to review."
+
+[parts.extract]
+row = 1
+col = 4
+plain = "A model reads each document and writes notes: one fact each, in prose, with the page it came from and the names it mentions."
+
+[parts.temporal]
+row = 1
+col = 5
+plain = "Works out each document's date, so newer evidence can be told from older. Asks the classify model only when the rules' pick is doubtful (a date far ahead of the run, or an unclear day/month order)."
+
+[parts.resolve]
+row = 3
+col = 0
+plain = "Links each name in a note (a drug, a trial, a disease) to one entity, using controlled vocabularies and an alias table."
+
+[parts.harmonize]
+row = 3
+col = 1
+plain = "Merges entities that are the same thing under different names."
+
+[parts.lineage]
+row = 3
+col = 2
+plain = "Not a stage of its own: the claims stage calls it first. Detects when one document is a later version of another (e.g. a final analysis that updates an interim one), and reads the pairs a corpus's producer declares (`<sources>/_lineage.jsonl`)."
+
+[parts.claims]
+row = 3
+col = 3
+plain = "Groups the notes about one entity into claims checked across sources, and marks where sources agree, disagree, or one replaces another."
+
+[parts.generate]
+row = 3
+col = 4
+plain = "Writes one article (a page) per entity from its claims."
+
+[parts.lint]
+row = 3
+col = 5
+tiers = ["CLAIMS", "HARMONIZE", "GENERATE", "EXTRACT"]
+plain = "Maintenance: finds claims and pages built from notes that have since changed and rebuilds them, with the models of those stages; fills missing search vectors, names and metadata."
+
+[parts.query]
+row = 4
+col = 0
+plain = "Answers a question: searches pages, claims and notes, and the names and metadata documents hold; writes a cited answer, and checks every sentence against its sources. It writes to the store only when asked to file the answer back (`--file-back`)."
+
+[parts.report]
+row = 4
+col = 2
+plain = "Builds one HTML page that shows what is inside a knowledge base, stage by stage. Reads only."
+
+[parts.export]
+row = 4
+col = 1
+modules = ["generate/export.py"]
+plain = "Writes one markdown file per page (entity pages and filed answers), with its frontmatter, for tools such as Obsidian. Reads only."
+
+[parts.inventory]
+row = 4
+col = 3
+plain = "Builds one HTML page that shows what is under a source folder: files, sizes, types and dates per folder. Reads file metadata only."
+
+[parts.names]
+row = 2
+col = 0
+plain = "Every name a document contains, kept apart from its notes: the checks that keep only what the text supports, and the fill lint runs for documents with no names stored."
+
+[parts.metadata]
+row = 2
+col = 1
+plain = "The fields a profile's `source_metadata_fields` maps, copied from a one-record table's decoded text into its document's row by ingest, and filled by lint where it is missing."
+
+[parts.adapt]
+row = 0
+col = 2
+doc = "docs/profile.md"
+plain = "The profile stage (`sagekg profile`): measures a corpus and writes the domain profile the build uses. It runs after decode and before ingest."
+
+[parts.check]
+row = 5
+col = 0
+modules = ["orchestrate/preflight.py"]
+tiers = ["PROFILE", "CLASSIFY", "EXTRACT", "VISION", "RESOLVE", "HARMONIZE", "CLAIMS", "GENERATE"]   # one short prompt to each model the requested stages use (`STAGE_TIERS`)
+plain = "Checks that everything a run needs is in place (folders, profile, vocabularies, models: one short prompt to each) before any stage starts. Runs before every stage, or on its own as `sagekg check`."
+
+[parts.vocab]
+row = 5
+col = 1
+modules = ["resolve/fetch.py", "resolve/check.py"]
+plain = "Fetches the built-in vocabularies from their public sources, and checks a vocabulary file before resolve reads it."
+
+[parts.rebind]
+row = 5
+col = 2
+plain = "Keeps a document's identity when its file is moved or renamed, so its knowledge is not rebuilt."
+
+[parts.redate]
+row = 5
+col = 3
+modules = ["temporal/redate.py", "temporal/from_columns.py"]
+tiers = ["CLASSIFY"]   # the date judge is passed in by the CLI
+plain = "Dates every document in a built store again, the way ingest does, without re-extracting notes. A dry run lists what would change first."
+
+[parts.purge]
+row = 5
+col = 4
+plain = "Removes documents (those whose file left the corpus, or ones named with `--docs`), with the claims and pages that rested only on them."
+
+[parts.links]
+row = 5
+col = 5
+plain = "Gives each document a link back to where it came from (a press release, a Box file, a registry record), from a manifest next to the corpus, so an answer can lead the reader to the original."
+
+[parts.core]
+row = 6
+col = 0
+plain = "The shared vocabulary of the whole engine: documents, notes, claims, pages, entities and the links between them."
+
+[parts.store]
+row = 6
+col = 1
+plain = "The database (SQLite). Every stage saves to it and reads from it; the Data flow view shows its tables."
+
+[parts.llm]
+row = 6
+col = 2
+plain = "Calls the language model, picks the model for each stage, and retries failed calls."
+
+[parts.embed]
+row = 6
+col = 3
+plain = "Turns text into vectors, for search by meaning rather than exact words."
+
+[parts.profiles]
+row = 6
+col = 4
+plain = "The domain profiles (e.g. oncology conferences): document kinds, entity types, extraction prompts."
+
+[parts.prompts_dir]
+row = 6
+col = 5
+plain = "Finds the prompt files on disk, whether the engine runs from source or as an installed package."
+
+# ---------------------------------------------------------------- store tables
+# In layout order, six per line. `decoded_text` is the folder of decoded text files, not a table.
+[tables]
+sources = "One row per document: its file, format, date and how authoritative it is."
+decoded_text = "Not a table: the folder of decoded text files, one per document, with page markers."
+journal = "Per document and stage: done, or set aside and why."
+source_date_candidates = "Date evidence found in each document."
+source_date_resolution = "The date chosen for each document."
+source_lineage = "Which document is a later version of which, detected or declared by the corpus's producer."
+nodes = "The knowledge itself, as prose: notes, claims and pages."
+edges = "Links between them: supports, contradicts, supersedes, derived from."
+node_refs = "The names each note mentions, word for word, with their type."
+node_entity_refs = "Which entity each mentioned name was linked to."
+claims_input = "Which note versions each entity's claims were built from, so changes can be detected."
+document_subjects = "The entity each document is about, read from how it opens; it anchors notes that name no subject."
+nodes_fts = "The keyword search index over the prose."
+entities = "The things the knowledge is about: drugs, trials, diseases…"
+aliases = "Other names for each entity."
+entity_merges = "Entities merged into another one."
+harmonize_decisions = "Each merge decision and its reason."
+node_vectors = "The meaning-search vectors."
+source_rebinds = "Files moved or renamed, waiting for or past review."
+llm_usage = "Every model call's tokens, per stage: the cost record."
+runs = "One row per stage run."
+stage_progress = "Where a long stage got to, so it can resume."
+profile_stamps = "Which profile version built the store."
+artefacts = "Where the store keeps its files on disk."
+source_inventory_meta = "Which version of the names tables the store holds, and the entity types the names were read for."
+source_inventory_documents = "For each document, whether its names were read, and from which bytes and text."
+source_inventory_mentions = "Every name each document contains, with how the document relates to it, its year, its words and its page."
+doc_fts = "Each document's metadata as `query` searches it."
+doc_fts_meta = "Which stored metadata `doc_fts` was built from."
+
+# The store row's bands, in this order. Every table belongs to one; a new table goes in the band
+# that says what it holds.
+[store_groups]
+"Documents: what was read" = ["sources", "source_date_candidates", "source_date_resolution",
+    "source_lineage", "source_rebinds", "document_subjects", "decoded_text",
+    "source_inventory_documents", "source_inventory_mentions", "source_inventory_meta", "doc_fts",
+    "doc_fts_meta"]
+"Knowledge: what was learned" = ["nodes", "edges", "node_refs", "node_entity_refs", "nodes_fts",
+    "node_vectors"]
+"Entities: what the knowledge is about" = ["entities", "aliases", "harmonize_decisions",
+    "entity_merges"]
+"Bookkeeping: how it was built" = ["journal", "runs", "llm_usage", "profile_stamps", "artefacts",
+    "claims_input", "stage_progress"]
+
+# ---------------------------------------------------------------- follow one document
+# A fictional poster, step by step. `parts` light up; `tables` are what the step saves.
+
+[[steps]]
+title = "1. Start"
+parts = ["cli", "orchestrate"]
+tables = ["runs"]
+text = "`sagekg run --project demo` starts the build. orchestrate takes the documents in turn, many in parallel, and records the run."
+data = '''
+sagekg run --project demo'''
+
+[[steps]]
+title = "2. Read the file"
+parts = ["orchestrate", "decode", "decoders"]
+tables = ["sources", "decoded_text", "journal"]
+text = "decode turns the poster PDF into text with a marker per page, and keeps the text as a file. The document gets an id and a row in sources."
+data = '''
+poster_2025.pdf  →  d_7f3a…
+<!-- pdf-page: 1 -->  TRIAL-1: Drug X vs placebo
+<!-- pdf-page: 3 -->  Overall survival HR 0.71 (95% CI 0.60–0.84)'''
+
+[[steps]]
+title = "3. Sort and check"
+parts = ["orchestrate", "classify", "gigo"]
+tables = ["sources", "journal"]
+text = "The quality gate finds readable text, so it goes on. classify decides it is a conference poster; the profile ranks that genre's authority."
+data = '''
+quality: ok   genre: poster   authority: medium'''
+
+[[steps]]
+title = "4. Extract notes"
+parts = ["orchestrate", "extract", "llm", "embed"]
+tables = ["nodes", "node_refs", "nodes_fts", "node_vectors"]
+text = "A model reads the text and writes notes: one fact each, in prose, with its page and the names it mentions. The notes are indexed for keyword and meaning search."
+data = '''
+note d_7f3a…:n4   (page 3)
+"In TRIAL-1, Drug X improved overall survival vs placebo,
+ HR 0.71 (95% CI 0.60–0.84)."
+mentions: Drug X (drug), TRIAL-1 (trial)'''
+
+[[steps]]
+title = "5. Date it"
+parts = ["orchestrate", "temporal", "llm"]
+tables = ["source_date_candidates", "source_date_resolution"]
+text = "temporal reads the date evidence (a meeting name, a date on the page) and picks the document's date; a flagged pick goes to the classify model."
+data = '''
+evidence: "ASCO 2025"   →   date 2025-06'''
+
+[[steps]]
+title = "6. Link names to entities"
+parts = ["resolve", "llm"]
+tables = ["entities", "aliases", "node_entity_refs"]
+text = "resolve links each mentioned name to one entity, using controlled vocabularies, and records new names as aliases."
+data = '''
+"Drug X"  → e_drug_x
+"TRIAL-1" → e_trial_1'''
+
+[[steps]]
+title = "7. Merge duplicates"
+parts = ["harmonize", "llm"]
+tables = ["entities", "aliases", "entity_merges", "harmonize_decisions"]
+text = "Another poster called it \"DRX-1\". harmonize decides it is the same drug and merges the two entities."
+data = '''
+e_drx_1  merged into  e_drug_x   (reason: same compound, same trial)'''
+
+[[steps]]
+title = "8. Spot later versions"
+parts = ["claims", "lineage", "llm"]
+tables = ["source_lineage"]
+text = "lineage finds that this 2025 poster updates the 2024 interim abstract of the same trial."
+data = '''
+poster_2025 (final analysis)  revises  abstract_2024 (interim)'''
+
+[[steps]]
+title = "9. Build claims"
+parts = ["claims", "llm"]
+tables = ["nodes", "edges", "claims_input"]
+text = "claims groups the notes about Drug X. Three notes from three documents agree on HR 0.71, which becomes a claim; the interim HR 0.80 claim is marked as replaced."
+data = '''
+claim: TRIAL-1 final OS HR 0.71   confidence: high
+  supported by 3 notes from 3 documents
+  supersedes: TRIAL-1 interim OS HR 0.80'''
+
+[[steps]]
+title = "10. Write the page"
+parts = ["generate", "llm"]
+tables = ["nodes", "edges"]
+text = "generate writes the article for Drug X from its claims, linked to every claim it used."
+data = '''
+page_e_drug_x
+"Drug X improved overall survival in TRIAL-1 (HR 0.71). An earlier
+ interim analysis reported HR 0.80, since revised."'''
+
+[[steps]]
+title = "11. Keep it current"
+parts = ["lint", "claims", "generate"]
+tables = ["claims_input", "node_vectors", "stage_progress"]
+text = "Later, a note changes. lint sees that Drug X's claims were built from the old version and rebuilds the claims and the page."
+data = '''
+claims_input says: built from d_7f3a…:n4 version a1… → now b2…  → rebuild'''
+
+[[steps]]
+title = "12. Ask a question"
+parts = ["query", "llm", "embed"]
+tables = []
+text = "query finds the page, claims and notes by words and meaning, writes an answer that cites them, and checks each sentence and number against its source. It only reads the store, unless asked to file the answer back (`--file-back`)."
+data = '''
+Q: What was the OS result for Drug X in TRIAL-1?
+A: HR 0.71 in the final analysis [1][2]; the interim
+   HR 0.80 was revised [3].   Source: poster_2025, page 3'''

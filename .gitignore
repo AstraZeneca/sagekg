@@ -1,0 +1,16 @@
+data/
+logs/
+PROMPT*.md
+__pycache__/
+*.env
+.env.*
+.venv/
+*.egg-info/
+.pytest_cache/
+misc/
+corpus/
+code_map.html
+!docs/code_map.html
+/profiles/
+ekg/profiles/*.json
+!ekg/profiles/drug_regulatory_review.json

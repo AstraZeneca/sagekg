@@ -1,0 +1,4 @@
+entity_type	surface	to_id	from_id	reason
+target	hK2	HGNC:6363	HGNC:4923	hK2 is kallikrein 2, not hexokinase 2
+organization	CRCHUM	https://ror.org/0410a8y51	NA	resolve left it unlinked
+target	GP2	new	HGNC:4441	a viral glycoprotein here, not the gene
